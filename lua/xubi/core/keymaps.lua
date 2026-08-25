@@ -45,6 +45,26 @@ vim.keymap.set('n', '<leader>wj', '<C-w>j:close<CR>', { desc = 'Close split belo
 -- vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
 -- vim.keymap.set('n', '<C-k>', '<C-w><C-k>', { desc = 'Move focus to the upper window' })
 
+-- Scroll half a page while keeping the cursor on the same *buffer* line, so the
+-- line you were reading stays under the cursor and your eyes only have to
+-- follow it. <C-d>/<C-u> drag the cursor along with the text, which lands it on
+-- a different line at the same screen row. <C-e>/<C-y> instead scroll the
+-- window and leave the cursor where it is; it only gives way once 'scrolloff'
+-- would push it past the window edge, which is the "as best it can" part.
+local function scroll_half_page(key)
+  return function()
+    -- An explicit count is still pending in the typeahead and gets prepended to
+    -- whatever we return, so only supply a count when the user gave none.
+    if vim.v.count > 0 then
+      return key
+    end
+    return math.max(1, math.floor(vim.api.nvim_win_get_height(0) / 2)) .. key
+  end
+end
+
+vim.keymap.set({ 'n', 'x' }, '<C-d>', scroll_half_page '<C-e>', { expr = true, desc = 'Scroll down half a page, keeping the cursor on its line' })
+vim.keymap.set({ 'n', 'x' }, '<C-u>', scroll_half_page '<C-y>', { expr = true, desc = 'Scroll up half a page, keeping the cursor on its line' })
+
 vim.keymap.set('n', '<C-Up>', '<cmd>resize +2<CR>', { desc = 'Increase bottom pane height' })
 vim.keymap.set('n', '<C-Down>', '<cmd>resize -2<CR>', { desc = 'Increase top pane height' })
 vim.keymap.set('n', '<C-Left>', '<cmd>vertical resize +2<CR>', { desc = 'Increase left pane width' })
