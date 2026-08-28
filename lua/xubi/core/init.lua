@@ -1,5 +1,6 @@
 require 'xubi.core.options'
 require 'xubi.core.keymaps'
 require 'xubi.core.auto-cmd'
+require 'xubi.core.middle-line'
 require 'xubi.core.custom-commands'
 require 'xubi.core.csharpier-check'
