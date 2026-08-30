@@ -123,6 +123,3 @@ vim.opt.scrolloff = 10
 -- Enable autoread: automatically re-read a file if it has been changed on disk
 -- and the buffer has not been modified in Neovim.
 vim.opt.autoread = true
-
--- vim-tmux-navigator: preserve zoom while navigating. https://github.com/christoomey/vim-tmux-navigator
-vim.g.tmux_navigator_preserve_zoom = 1
