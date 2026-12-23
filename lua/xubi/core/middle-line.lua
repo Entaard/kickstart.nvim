@@ -1,8 +1,6 @@
--- Marks the line sitting on the middle screen row of the current window, so you
--- can see how far the cursor is from it before scrolling half a page with
--- <C-d>/<C-u> and pick a position that survives 'scrolloff'.
-
+-- Highlights the number of the line on the middle screen row, to help judge half-page scrolls.
 local namespace = vim.api.nvim_create_namespace 'xubi.middle-line'
+local group = vim.api.nvim_create_augroup('xubi-middle-line', { clear = true })
 
 local function define_highlight()
   vim.api.nvim_set_hl(0, 'MiddleLineNr', { link = 'Special', default = true })
@@ -36,24 +34,21 @@ local function mark_middle_line()
     return
   end
   local lnum = line_on_middle_screen_row(win)
-  -- The cursor line keeps CursorLineNr to itself; two marks on one number would
-  -- only hide the one you navigate by.
-  if lnum == vim.fn.line '.' then
-    return
+  if lnum ~= vim.fn.line '.' then
+    vim.api.nvim_buf_set_extmark(buf, namespace, lnum - 1, 0, { number_hl_group = 'MiddleLineNr' })
   end
-  vim.api.nvim_buf_set_extmark(buf, namespace, lnum - 1, 0, { number_hl_group = 'MiddleLineNr' })
 end
 
 define_highlight()
 
 vim.api.nvim_create_autocmd('ColorScheme', {
   desc = 'Redefine the middle-line highlight, which `:colorscheme` clears',
-  group = vim.api.nvim_create_augroup('xubi-middle-line-highlight', { clear = true }),
+  group = group,
   callback = define_highlight,
 })
 
 vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI', 'WinScrolled', 'WinResized', 'WinEnter', 'BufWinEnter' }, {
   desc = 'Mark the line on the middle screen row',
-  group = vim.api.nvim_create_augroup('xubi-middle-line', { clear = true }),
+  group = group,
   callback = mark_middle_line,
 })

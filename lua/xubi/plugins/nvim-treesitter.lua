@@ -1,77 +1,57 @@
--- Highlight, edit, and navigate code
+local parsers = {
+  'bash',
+  'c',
+  'c_sharp',
+  'diff',
+  'gdscript',
+  'html',
+  'json',
+  'lua',
+  'luadoc',
+  'markdown',
+  'markdown_inline',
+  'query',
+  'toml',
+  'vim',
+  'vimdoc',
+  'yaml',
+}
+
 return {
   'nvim-treesitter/nvim-treesitter',
   branch = 'main',
+  lazy = false,
   build = ':TSUpdate',
+  keys = {
+    {
+      '<C-space>',
+      function()
+        vim.treesitter.select 'parent'
+      end,
+      mode = { 'n', 'x' },
+      desc = 'Expand treesitter selection',
+    },
+    {
+      '<BS>',
+      function()
+        vim.treesitter.select 'child'
+      end,
+      mode = 'x',
+      desc = 'Shrink treesitter selection',
+    },
+  },
   config = function()
-    local ts = require('nvim-treesitter')
-    ts.setup()
+    require('nvim-treesitter').install(parsers)
 
-    -- 1. Explicitly install the desired parsers
-    local parsers = {
-      'bash',
-      'c',
-      'diff',
-      'html',
-      'lua',
-      'luadoc',
-      'markdown',
-      'markdown_inline',
-      'query',
-      'vim',
-      'vimdoc',
-      'c_sharp',
-      'json',
-      'yaml',
-      'toml',
-      'gdscript',
-    }
-    ts.install(parsers)
-
-    -- 2. Enable features via Autocommands
     vim.api.nvim_create_autocmd('FileType', {
-      pattern = {
-        'bash',
-        'c',
-        'diff',
-        'html',
-        'lua',
-        'luadoc',
-        'markdown',
-        'query',
-        'vim',
-        'vimdoc',
-        'cs', -- C# filetype in vim
-        'json',
-        'yaml',
-        'toml',
-        'gdscript',
-      },
+      desc = 'Enable treesitter highlighting and indentation',
+      group = vim.api.nvim_create_augroup('xubi-treesitter', { clear = true }),
+      pattern = vim.iter(parsers):map(vim.treesitter.language.get_filetypes):flatten():totable(),
       callback = function(args)
-        -- Enable native syntax highlighting
-        pcall(vim.treesitter.start, args.buf)
-
-        -- Enable treesitter-based indentation
-        pcall(function()
+        if pcall(vim.treesitter.start, args.buf) then
           vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
-        end)
+        end
       end,
     })
-
-    -- 3. Configure native incremental selection keymaps (Neovim 0.12+)
-    pcall(function()
-      vim.keymap.set('n', '<C-space>', function()
-        vim.cmd('normal! v')
-        require('vim.treesitter._select').select_parent(1)
-      end, { desc = 'Init treesitter selection' })
-
-      vim.keymap.set('x', '<C-space>', function()
-        require('vim.treesitter._select').select_parent(vim.v.count1)
-      end, { desc = 'Expand treesitter selection' })
-
-      vim.keymap.set('x', '<bs>', function()
-        require('vim.treesitter._select').select_child(vim.v.count1)
-      end, { desc = 'Shrink treesitter selection' })
-    end)
   end,
 }

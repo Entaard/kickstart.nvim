@@ -1,80 +1,8 @@
--- vim.lsp.set_log_level 'debug'
 vim.lsp.log.set_level(vim.log.levels.OFF)
 
-vim.api.nvim_create_autocmd('LspAttach', {
-  group = vim.api.nvim_create_augroup('XubiLspConfig', { clear = true }),
-  callback = function(event)
-    local map = function(keys, func, desc, mode)
-      mode = mode or 'n'
-      vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = 'LSP: ' .. desc })
-    end
-
-    map('<leader>rl', ':LspRestart<CR>', '[R]estart [L]language Server')
-
-    -- Jump to the definition of the word under your cursor.
-    --  This is where a variable was first declared, or where a function is defined, etc.
-    --  To jump back, press <C-t>.
-    map('gd', function()
-      require('telescope.builtin').lsp_definitions()
-    end, '[G]oto [D]efinition')
-
-    -- Find references for the word under your cursor.
-    map('gr', function()
-      require('telescope.builtin').lsp_references()
-    end, '[G]oto [R]eferences')
-
-    -- Jump to the implementation of the word under your cursor.
-    --  Useful when your language has ways of declaring types without an actual implementation.
-    map('gI', function()
-      require('telescope.builtin').lsp_implementations()
-    end, '[G]oto [I]mplementation')
-
-    -- Jump to the type of the word under your cursor.
-    --  Useful when you're not sure what type a variable is and you want to see
-    --  the definition of its *type*, not where it was *defined*.
-    map('<leader>D', function()
-      require('telescope.builtin').lsp_type_definitions()
-    end, 'Type [D]efinition')
-
-    -- Fuzzy find all the symbols in your current document.
-    --  Symbols are things like variables, functions, types, etc.
-    map('<leader>ds', require('telescope.builtin').lsp_document_symbols, '[D]ocument [S]ymbols')
-
-    -- Fuzzy find all the symbols in your current workspace.
-    --  Similar to document symbols, except searches over your entire project.
-    map('<leader>ws', require('telescope.builtin').lsp_dynamic_workspace_symbols, '[W]orkspace [S]ymbols')
-
-    -- Rename the variable under your cursor.
-    --  Most Language Servers support renaming across files, etc.
-    map('<leader>rn', vim.lsp.buf.rename, '[R]e[n]ame')
-
-    -- Execute a code action, usually your cursor needs to be on top of an error
-    -- or a suggestion from your LSP for this to activate.
-    map('<leader>ca', vim.lsp.buf.code_action, '[C]ode [A]ction', { 'n', 'x' })
-
-    -- WARN: This is not Goto Definition, this is Goto Declaration.
-    --  For example, in C this would take you to the header.
-    map('gD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
-
-    map('<leader>sd', vim.diagnostic.open_float, '[S]earch line [D]iagnostic', { 'n', 'x' })
-
-    map('gh', vim.lsp.buf.hover, 'show [H]ints')
-
-    -- The following code creates a keymap to toggle inlay hints in your
-    -- code, if the language server you are using supports them
-    --
-    -- This may be unwanted, since they displace some of your code
-    local client = vim.lsp.get_client_by_id(event.data.client_id)
-    if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_inlayHint) then
-      map('<leader>th', function()
-        vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf })
-      end, '[T]oggle Inlay [H]ints')
-    end
-  end,
-})
+vim.lsp.enable 'gdscript'
 
 local severity = vim.diagnostic.severity
-
 vim.diagnostic.config {
   signs = {
     text = {
@@ -85,3 +13,41 @@ vim.diagnostic.config {
     },
   },
 }
+
+local function telescope(picker)
+  return function()
+    require('telescope.builtin')[picker]()
+  end
+end
+
+vim.api.nvim_create_autocmd('LspAttach', {
+  group = vim.api.nvim_create_augroup('XubiLspConfig', { clear = true }),
+  callback = function(event)
+    local function map(keys, func, desc, opts)
+      opts = opts or {}
+      vim.keymap.set(opts.mode or 'n', keys, func, { buf = event.buf, nowait = opts.nowait, desc = 'LSP: ' .. desc })
+    end
+
+    map('gd', telescope 'lsp_definitions', '[G]oto [D]efinition')
+    -- nowait: otherwise `gr` stalls for 'timeoutlen' because of the default grn/gra/grr/... mappings.
+    map('gr', telescope 'lsp_references', '[G]oto [R]eferences', { nowait = true })
+    map('gI', telescope 'lsp_implementations', '[G]oto [I]mplementation')
+    map('gD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
+    map('gh', vim.lsp.buf.hover, 'show [H]ints')
+    map('<leader>D', telescope 'lsp_type_definitions', 'Type [D]efinition')
+    map('<leader>ds', telescope 'lsp_document_symbols', '[D]ocument [S]ymbols')
+    map('<leader>ws', telescope 'lsp_dynamic_workspace_symbols', '[W]orkspace [S]ymbols')
+    map('<leader>rn', vim.lsp.buf.rename, '[R]e[n]ame')
+    map('<leader>rl', '<cmd>lsp restart<CR>', '[R]estart [L]anguage Server')
+    map('<leader>ca', vim.lsp.buf.code_action, '[C]ode [A]ction', { mode = { 'n', 'x' } })
+    map('<leader>sd', vim.diagnostic.open_float, '[S]earch line [D]iagnostic', { mode = { 'n', 'x' } })
+
+    local client = vim.lsp.get_client_by_id(event.data.client_id)
+    if client and client:supports_method('textDocument/inlayHint', event.buf) then
+      map('<leader>th', function()
+        local filter = { bufnr = event.buf }
+        vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled(filter), filter)
+      end, '[T]oggle Inlay [H]ints')
+    end
+  end,
+})

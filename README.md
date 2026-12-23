@@ -1,286 +1,83 @@
-# kickstart.nvim
+# Neovim config
 
-## Introduction
+Personal Neovim setup for macOS and Linux, plus the tmux, lazygit and VS Code Neovim configs that go with it. It started from [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim).
 
-A starting point for Neovim that is:
+Requires **Neovim 0.13+**, a true-color terminal and a [Nerd Font](https://www.nerdfonts.com/).
 
-* Small
-* Single-file
-* Completely Documented
+## Install
 
-**NOT** a Neovim distribution, but instead a starting point for your configuration.
+1. Install the dependencies.
 
-## Installation
+   **macOS**
 
-### Install Neovim
+   ```sh
+   brew install neovim git make unzip ripgrep fd node go python3 dotnet-sdk tree-sitter-cli lazygit tmux
+   ```
 
-Kickstart.nvim targets *only* the latest
-['stable'](https://github.com/neovim/neovim/releases/tag/stable) and latest
-['nightly'](https://github.com/neovim/neovim/releases/tag/nightly) of Neovim.
-If you are experiencing issues, please make sure you have the latest versions.
+   **Arch Linux**
 
-Xubi - Current nvim version:
+   ```sh
+   sudo pacman -S --needed neovim git make unzip gcc ripgrep fd nodejs npm go python python-pip dotnet-sdk tree-sitter-cli lazygit tmux wl-clipboard xclip
+   ```
 
-```
-nvim --version
-NVIM v0.12.3
-Build type: Release
-LuaJIT 2.1.1781602682
-```
+   **Other Linux distributions:** install the same tools with your package manager. If its Neovim, `tree-sitter-cli` or lazygit is too old, use the release binaries from [Neovim](https://github.com/neovim/neovim/releases/latest), [tree-sitter](https://github.com/tree-sitter/tree-sitter/releases/latest) (0.26.1+) and [lazygit](https://github.com/jesseduffield/lazygit/releases/latest).
 
-### Install External Dependencies
+2. Clone this repo and start Neovim. Plugins, parsers, language servers and formatters install themselves on the first launch.
 
-To run this configuration correctly across WSL, Linux (including Docker containers), and macOS, you need several system-level runtimes and tools. Mason will install and lock your language servers, formatters, and linters, but it relies on these system packages to run them.
+   ```sh
+   git clone git@github.com:Entaard/kickstart.nvim.git ~/.config/nvim
+   nvim
+   ```
 
-#### 1. Quick One-Line Installers
+3. Optionally, use the tmux config. It needs [tpm](https://github.com/tmux-plugins/tpm); press `prefix` + `I` inside tmux to install its plugins.
 
-Choose the command matching your operating system to install all required dependencies (including Git, compilers, Node.js, Go, Python, .NET SDK, Ripgrep, and Zip utils):
+   ```sh
+   git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
+   ln -s ~/.config/nvim/tmux/.tmux.conf ~/.tmux.conf
+   ```
 
-*   **macOS (using [Homebrew](https://brew.sh/)):**
-    ```sh
-    brew install neovim git make unzip ripgrep fd node go python3 dotnet-sdk tree-sitter-cli lazygit
-    ```
-*   **Ubuntu / Debian / WSL (using `apt`):**
-    ```sh
-    # 1. Update and install standard packages
-    sudo apt update
-    sudo apt install -y git make unzip gcc ripgrep fd-find nodejs npm golang-go python3 python3-venv python3-pip curl tree-sitter-cli
+| Dependency | Used for |
+| :-- | :-- |
+| C compiler, `make`, `tree-sitter-cli` | building treesitter parsers and native plugin parts |
+| `ripgrep`, `fd` | Telescope search |
+| Node.js | Prettier and the HTML, CSS and Docker language servers |
+| Go | `gopls`, `gofmt` |
+| Python 3 with `venv` | `codespell`, `gdtoolkit` |
+| .NET 10 SDK | Roslyn (C# language server), CSharpier |
+| `xclip`, `xsel` or `wl-clipboard` | clipboard on a Linux desktop; headless Linux copies through OSC 52 |
 
-    # 2. Install .NET SDK (Required for C# support)
-    sudo apt install -y dotnet-sdk-8.0
+## Layout
 
-    # 3. Install lazygit (git UI, opened with <leader>lg). Not in apt, so grab
-    #    the latest release binary:
-    LAZYGIT_VERSION=$(curl -s "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" | grep -Po '"tag_name": *"v\K[^"]*')
-    curl -Lo lazygit.tar.gz "https://github.com/jesseduffield/lazygit/releases/latest/download/lazygit_${LAZYGIT_VERSION}_Linux_x86_64.tar.gz"
-    tar xf lazygit.tar.gz lazygit && sudo install lazygit -D -t /usr/local/bin/ && rm lazygit lazygit.tar.gz
-    ```
-*   **Arch Linux (using `pacman`):**
-    ```sh
-    sudo pacman -S --noconfirm --needed neovim git make unzip gcc ripgrep fd nodejs npm go python python-pip dotnet-sdk tree-sitter tree-sitter-cli lazygit
-    ```
+| Path | Contents |
+| :-- | :-- |
+| `lua/xubi/core/` | options, keymaps, autocommands and commands |
+| `lua/xubi/lsp.lua` | diagnostics and LSP keymaps |
+| `lua/xubi/plugins/` | one file per plugin, managed by [lazy.nvim](https://github.com/folke/lazy.nvim) |
+| `lazy-lock.json`, `mason-lock.json` | pinned plugin and tool versions |
+| `tmux/` | tmux config and its helper scripts |
+| `lazygit/`, `scripts/` | lazygit config and its hand-off to Neovim |
+| `code-nvim/` | config for the VS Code Neovim extension |
 
----
+## Updating
 
-#### 2. Detailed Dependency Breakdown
+- `:Lazy sync` updates plugins, `:Mason` then `U` updates tools, and `:TSUpdate` updates parsers.
+- `:Lazy restore` and `:MasonLockRestore` go back to the locked versions.
 
-If you prefer to install things individually, here is the list of requirements:
+## Pane navigation
 
-*   **Build Tools & Search Utilities:** `git`, `make`, `unzip`, `curl`, C Compiler (`gcc` or `clang`), `ripgrep` (required for Telescope fuzzy finding), `fd` (strongly recommended), `tree-sitter-cli` (required for compiling parsers locally).
-*   **Node.js & npm:** Required for JS/TS formatters (Prettier) and web-related LSPs (HTML, CSS, Docker).
-*   **Go SDK:** Required for Go formatting (`gofmt`) and LSP (`gopls`).
-*   **Python 3 & venv:** Required for Python-based formatters and linters (like `codespell` and `gdtoolkit` for Godot).
-*   **.NET SDK (dotnet):** Required for C# LSP (`roslyn`) and C# formatting (`csharpier`).
-*   **[lazygit](https://github.com/jesseduffield/lazygit):** Terminal git UI, opened inside nvim with `<leader>lg`. See [Lazygit integration](#lazygit-integration) below.
-*   **Clipboard Tool:** `xclip` / `xsel` (for Linux/X11), `wl-clipboard` (for Wayland), or `win32yank` (for WSL).
-*   **Nerd Font:** Recommended for file explorer/statusline icons.
+`Ctrl-h/j/k/l` moves between Neovim windows and tmux panes, and `Ctrl-\` returns to the previous one. Zoomed tmux panes stay zoomed.
 
-#### Lazygit integration
+Neovim needs the tmux socket to do this. If the socket is deleted while tmux is running, `tmux/restore-socket.sh` recreates it within a few seconds.
 
-`<leader>lg` opens [lazygit](https://github.com/jesseduffield/lazygit) in a floating, *toggleable* terminal (via `toggleterm.nvim`):
+## Lazygit
 
-*   `<leader>lg` — open, or re-show a hidden lazygit at the exact same spot.
-*   `<C-q>` (inside lazygit) — hide lazygit but keep it running, so you can roam nvim and pop back.
-*   `e` (on a file/hunk) — open that file in *this* nvim at that line, keeping lazygit alive.
-*   `q` (inside lazygit) — quit lazygit.
+`<leader>lg` opens [lazygit](https://github.com/jesseduffield/lazygit) in a floating terminal that keeps running while hidden.
 
-The lazygit config is versioned in this repo at `lazygit/config.yml` (dimmed selection highlight + the nvim edit-integration). It is loaded automatically via lazygit's `--use-config-file`, so no manual copy is needed — cloning this repo to `~/.config/nvim` is enough. The `e` integration is backed by `scripts/lazygit-edit.sh`.
+| Key | Action |
+| :-- | :-- |
+| `<leader>lg` | open lazygit, or show it again where you left it |
+| `<C-q>` | hide lazygit |
+| `e` | open the file or hunk in this Neovim and hide lazygit |
+| `q` | quit lazygit |
 
-> To make lazygit launched from a plain terminal use the same config, symlink it:
-> ```sh
-> ln -sf ~/.config/nvim/lazygit/config.yml ~/.config/lazygit/config.yml
-> ```
-
-
-### Install Kickstart
-
-> **NOTE**
-> [Backup](#FAQ) your previous configuration (if any exists)
-
-Neovim's configurations are located under the following paths, depending on your OS:
-
-| OS | PATH |
-| :- | :--- |
-| Linux, MacOS | `$XDG_CONFIG_HOME/nvim`, `~/.config/nvim` |
-| Windows (cmd)| `%localappdata%\nvim\` |
-| Windows (powershell)| `$env:LOCALAPPDATA\nvim\` |
-
-#### Recommended Step
-
-[Fork](https://docs.github.com/en/get-started/quickstart/fork-a-repo) this repo
-so that you have your own copy that you can modify, then install by cloning the
-fork to your machine using one of the commands below, depending on your OS.
-
-> **NOTE**
-> Your fork's url will be something like this:
-> `https://github.com/<your_github_username>/kickstart.nvim.git`
-
-#### Clone kickstart.nvim
-> **NOTE**
-> If following the recommended step above (i.e., forking the repo), replace
-> `nvim-lua` with `<your_github_username>` in the commands below
-
-<details><summary> Linux and Mac </summary>
-
-```sh
-git clone https://github.com/nvim-lua/kickstart.nvim.git "${XDG_CONFIG_HOME:-$HOME/.config}"/nvim
-```
-
-</details>
-
-<details><summary> Windows </summary>
-
-If you're using `cmd.exe`:
-
-```
-git clone https://github.com/nvim-lua/kickstart.nvim.git %localappdata%\nvim\
-```
-
-If you're using `powershell.exe`
-
-```
-git clone https://github.com/nvim-lua/kickstart.nvim.git $env:LOCALAPPDATA\nvim\
-```
-
-</details>
-
-### Post Installation
-
-Start Neovim
-
-```sh
-nvim
-```
-
-That's it! Lazy will install all the plugins you have. Use `:Lazy` to view
-current plugin status. Hit `q` to close the window.
-
-Read through the `init.lua` file in your configuration folder for more
-information about extending and exploring Neovim. That also includes
-examples of adding popularly requested plugins.
-
-
-### Getting Started
-
-[The Only Video You Need to Get Started with Neovim](https://youtu.be/m8C0Cq9Uv9o)
-
-### FAQ
-
-* What should I do if I already have a pre-existing neovim configuration?
-  * You should back it up and then delete all associated files.
-  * This includes your existing init.lua and the neovim files in `~/.local`
-    which can be deleted with `rm -rf ~/.local/share/nvim/`
-* Can I keep my existing configuration in parallel to kickstart?
-  * Yes! You can use [NVIM_APPNAME](https://neovim.io/doc/user/starting.html#%24NVIM_APPNAME)`=nvim-NAME`
-    to maintain multiple configurations. For example, you can install the kickstart
-    configuration in `~/.config/nvim-kickstart` and create an alias:
-    ```
-    alias nvim-kickstart='NVIM_APPNAME="nvim-kickstart" nvim'
-    ```
-    When you run Neovim using `nvim-kickstart` alias it will use the alternative
-    config directory and the matching local directory
-    `~/.local/share/nvim-kickstart`. You can apply this approach to any Neovim
-    distribution that you would like to try out.
-* What if I want to "uninstall" this configuration:
-  * See [lazy.nvim uninstall](https://github.com/folke/lazy.nvim#-uninstalling) information
-* Why is the kickstart `init.lua` a single file? Wouldn't it make sense to split it into multiple files?
-  * The main purpose of kickstart is to serve as a teaching tool and a reference
-    configuration that someone can easily use to `git clone` as a basis for their own.
-    As you progress in learning Neovim and Lua, you might consider splitting `init.lua`
-    into smaller parts. A fork of kickstart that does this while maintaining the 
-    same functionality is available here:
-    * [kickstart-modular.nvim](https://github.com/dam9000/kickstart-modular.nvim)
-  * Discussions on this topic can be found here:
-    * [Restructure the configuration](https://github.com/nvim-lua/kickstart.nvim/issues/218)
-    * [Reorganize init.lua into a multi-file setup](https://github.com/nvim-lua/kickstart.nvim/pull/473)
-
-### Install Recipes
-
-Below you can find OS specific install instructions for Neovim and dependencies.
-
-After installing all the dependencies continue with the [Install Kickstart](#Install-Kickstart) step.
-
-#### Windows Installation
-
-<details><summary>Windows with Microsoft C++ Build Tools and CMake</summary>
-Installation may require installing build tools and updating the run command for `telescope-fzf-native`
-
-See `telescope-fzf-native` documentation for [more details](https://github.com/nvim-telescope/telescope-fzf-native.nvim#installation)
-
-This requires:
-
-- Install CMake and the Microsoft C++ Build Tools on Windows
-
-```lua
-{'nvim-telescope/telescope-fzf-native.nvim', build = 'cmake -S. -Bbuild -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release && cmake --install build --prefix build' }
-```
-</details>
-<details><summary>Windows with gcc/make using chocolatey</summary>
-Alternatively, one can install gcc and make which don't require changing the config,
-the easiest way is to use choco:
-
-1. install [chocolatey](https://chocolatey.org/install)
-either follow the instructions on the page or use winget,
-run in cmd as **admin**:
-```
-winget install --accept-source-agreements chocolatey.chocolatey
-```
-
-2. install all requirements using choco, exit previous cmd and
-open a new one so that choco path is set, and run in cmd as **admin**:
-```
-choco install -y neovim git ripgrep wget fd unzip gzip mingw make
-```
-</details>
-<details><summary>WSL (Windows Subsystem for Linux)</summary>
-
-```
-wsl --install
-wsl
-sudo add-apt-repository ppa:neovim-ppa/unstable -y
-sudo apt update
-sudo apt install make gcc ripgrep unzip git xclip npm python3 python3-venv
-```
-</details>
-
-#### Linux Install
-<details><summary>Ubuntu Install Steps</summary>
-
-```
-sudo add-apt-repository ppa:neovim-ppa/unstable -y
-sudo apt update
-sudo apt install make gcc ripgrep unzip git xclip npm python3 python3-venv
-```
-</details>
-<details><summary>Debian Install Steps</summary>
-
-```
-sudo apt update
-sudo apt install make gcc ripgrep unzip git xclip curl npm python3 python3-venv
-
-# Now we install nvim
-curl -LO https://github.com/neovim/neovim/releases/latest/download/nvim-linux64.tar.gz
-# or install a specific version with: curl -LO https://github.com/neovim/neovim/releases/download/v0.11.2/nvim-linux-x86_64.tar.gz
-sudo rm -rf /opt/nvim-linux64
-sudo mkdir -p /opt/nvim-linux64
-sudo chmod a+rX /opt/nvim-linux64
-sudo tar -C /opt -xzf nvim-linux64.tar.gz
-
-# make it available in /usr/local/bin, distro installs to /usr/bin
-sudo ln -sf /opt/nvim-linux64/bin/nvim /usr/local/bin/
-```
-</details>
-<details><summary>Fedora Install Steps</summary>
-
-```
-sudo dnf install -y gcc make git ripgrep fd-find unzip neovim
-```
-</details>
-
-<details><summary>Arch Install Steps</summary>
-
-```
-sudo pacman -S --noconfirm --needed gcc make git ripgrep fd unzip neovim
-```
-</details>
-
+To use the same lazygit config outside Neovim, symlink it into lazygit's config directory (run `lazygit --print-config-dir` to find it).

@@ -1,27 +1,18 @@
 return {
   'f-person/git-blame.nvim',
-  -- load the plugin at startup
   event = 'VeryLazy',
-  -- Because of the keys part, you will be lazy loading this plugin.
-  -- The plugin wil only load once one of the keys is used.
-  -- If you want to load the plugin at startup, add something like event = "VeryLazy",
-  -- or lazy = false. One of both options will work.
+  keys = {
+    { '<leader>bt', '<cmd>GitBlameToggle<CR>', desc = 'Git [B]lame [T]oggle' },
+    { '<leader>boc', '<cmd>GitBlameOpenCommitURL<CR>', desc = 'Git [B]lame [O]pen [C]ommit URL' },
+    { '<leader>bcc', '<cmd>GitBlameCopyCommitURL<CR>', desc = 'Git [B]lame [C]opy [C]ommit URL' },
+    { '<leader>bcs', '<cmd>GitBlameCopySHA<CR>', desc = 'Git [B]lame [C]opy [S]HA' },
+    { '<leader>bof', '<cmd>GitBlameOpenFileURL<CR>', desc = 'Git [B]lame [O]pen [F]ile URL' },
+    { '<leader>bcf', '<cmd>GitBlameCopyFileURL<CR>', desc = 'Git [B]lame [C]opy [F]ile URL' },
+  },
   opts = {
-    -- your configuration comes here
-    -- for example
-    enabled = true, -- if you want to enable the plugin
-    message_template = '<author>, <date> • <summary>', -- template for the blame message, check the Message template section for more options
-    date_format = '%d-%m-%Y %H:%M:%S', -- template for the date, check Date format section for more options
-    virtual_text_column = 120, -- virtual text start column, check Start virtual text at column section for more options
+    message_template = '<author>, <date> • <summary>',
     message_when_not_committed = '',
-    clipboard_register = '+',
-
-    -- keybindings
-    vim.keymap.set('n', '<leader>bt', '<cmd>GitBlameToggle<CR>', { desc = 'Git [B]lame [T]oggle' }),
-    vim.keymap.set('n', '<leader>boc', '<cmd>GitBlameOpenCommitURL<CR>', { desc = 'Git [B]lame [O]pen [C]ommmit URL' }),
-    vim.keymap.set('n', '<leader>bcc', '<cmd>GitBlameCopyCommitURL<CR>', { desc = 'Git [B]lame [C]opy [C]ommmit URL' }),
-    vim.keymap.set('n', '<leader>bcs', '<cmd>GitBlameCopySHA<CR>', { desc = 'Git [B]lame [C]opy [S]HA' }),
-    vim.keymap.set('n', '<leader>bof', '<cmd>GitBlameOpenFileURL<CR>', { desc = 'Git [B]lame [O]pen [F]ile URL' }),
-    vim.keymap.set('n', '<leader>bcf', '<cmd>GitBlameCopyFileURL<CR>', { desc = 'Git [B]lame [C]opy [F]ile URL' }),
+    date_format = '%d-%m-%Y %H:%M:%S',
+    virtual_text_column = 120,
   },
 }

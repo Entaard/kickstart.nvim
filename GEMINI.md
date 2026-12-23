@@ -10,8 +10,8 @@ The structure is organized into `xubi.core` for fundamental Neovim settings and 
 
 This is a Neovim configuration, so there isn't a traditional "build" process. To use this configuration:
 
-1.  **Install Neovim:** Ensure you have the latest stable or nightly version of Neovim installed. Refer to the project's `README.md` for detailed installation instructions and external dependencies (e.g., `git`, `make`, `ripgrep`, Nerd Font).
-2.  **Clone the Configuration:** Place this entire directory into your Neovim configuration path, typically `~/.config/nvim` on Linux/macOS or `%localappdata%\nvim\` on Windows. If you are forking this repository, clone your fork.
+1.  **Install Neovim:** Ensure you have Neovim 0.13 or later installed. Refer to the project's `README.md` for detailed installation instructions and external dependencies (e.g., `git`, `make`, `ripgrep`, Nerd Font).
+2.  **Clone the Configuration:** Place this entire directory into your Neovim configuration path at `~/.config/nvim`. Only macOS and Linux are supported. If you are forking this repository, clone your fork.
     ```sh
     git clone <your_fork_url> "${XDG_CONFIG_HOME:-$HOME/.config}"/nvim
     ```

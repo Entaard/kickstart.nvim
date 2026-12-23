@@ -1,16 +1,15 @@
 return {
   'rmagatti/auto-session',
-  config = function()
-    local auto_session = require 'auto-session'
-
-    auto_session.setup {
-      auto_restore_enabled = false,
-      auto_session_suppress_dirs = { '~/', '~/Dev/', '~/Downloads', '~/Documents', '~/Desktop/' },
-    }
-
-    local keymap = vim.keymap
-
-    keymap.set('n', '<leader>wr', '<cmd>AutoSession restore<CR>', { desc = 'Restore session for cwd' }) -- restore last workspace session for current directory
-    keymap.set('n', '<leader>ww', '<cmd>AutoSession save<CR>', { desc = 'Save session for auto session root dir' }) -- save workspace session for current working directory
+  lazy = false,
+  keys = {
+    { '<leader>wr', '<cmd>AutoSession restore<CR>', desc = 'Restore session for cwd' },
+    { '<leader>ww', '<cmd>AutoSession save<CR>', desc = 'Save session for auto session root dir' },
+  },
+  init = function()
+    vim.o.sessionoptions = 'blank,buffers,curdir,folds,help,tabpages,winsize,winpos,terminal,localoptions'
   end,
+  opts = {
+    auto_restore = false,
+    suppressed_dirs = { '~/', '~/Dev/', '~/Downloads', '~/Documents', '~/Desktop/' },
+  },
 }

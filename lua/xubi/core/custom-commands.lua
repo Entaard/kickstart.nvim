@@ -1,9 +1,7 @@
--- Get full path of the current file
 vim.api.nvim_create_user_command('GetFullPath', function()
-  vim.api.nvim_command 'echo expand("%:p")'
-end, { nargs = 0 })
+  vim.notify(vim.fn.expand '%:p')
+end, { desc = 'Show the full path of the current file' })
 
--- Copy full path of the current file to clipboard
 vim.api.nvim_create_user_command('CopyFullPath', function()
-  vim.api.nvim_command 'let @+=expand("%:p")'
-end, { nargs = 0 })
+  vim.fn.setreg('+', vim.fn.expand '%:p')
+end, { desc = 'Copy the full path of the current file to the clipboard' })
